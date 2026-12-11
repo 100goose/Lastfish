@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最後一條魚・連線版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f4,#07141c);--ink:light-dark(#0d2230,#e6eef0);--card:light-dark(#ffffff,#0f2533);--line:light-dark(#cfdcdf,#21404f);--mut:light-dark(#4f6470,#9db3bd);--sea:#0d5a7a;--deep:#073449;--buoy:#ff6a2b;--ok:light-dark(#16805a,#3cc58d);--bad:light-dark(#c5352a,#ff7a6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.15;text-wrap:balance;margin:0}
+button,input,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:linear-gradient(180deg,var(--sea),var(--deep));color:#eaf6fa;padding:14px max(4vw,14px) 0}
+.bar{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px}
+.bar h1{font-size:clamp(26px,5vw,42px)}.bar small{display:block;color:#a9d3e2;font-size:14px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font-size:clamp(20px,4.4vw,32px);font-weight:900;line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:#a9d3e2}
+.meter{display:flex;gap:3px;margin-top:4px}.meter i{width:12px;height:18px;border-radius:3px;background:rgba(255,255,255,.18)}.meter i.on{background:#ff8a5c}
+.fm i{width:9px}.fm i.on{background:#f6d77a}
+.seaw{max-width:1000px;margin:8px auto 0}.seaw svg{display:block;width:100%;height:auto;max-height:34vh}
+.fishes{animation:sway 6s ease-in-out infinite alternate}@keyframes sway{to{transform:translateX(8px)}}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-3px,1px) rotate(-1.5deg)}40%{transform:translate(3px,-1px) rotate(1.5deg)}60%{transform:translate(-2px,0)}80%{transform:translate(2px,1px)}}
+@keyframes blink{50%{opacity:.3}}@keyframes pulse{50%{opacity:.15}}
+.meter.hot{animation:shake .45s infinite}.meter.hot i.on{background:#ff2d20;box-shadow:0 0 10px #ff2d20}
+.stat.alarm b{color:#ff6b5e;animation:blink .9s steps(2) infinite}
+#alert:empty,#info:empty{display:none}
+#alert,#info{max-width:1000px;margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px}
+#alert div{flex:1 1 100%;background:#d3261a;color:#fff;font-weight:900;border-radius:10px;padding:8px 12px;animation:blink 1.2s ease-in-out infinite}
+#info span{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font-size:14px}
+#info span.sp{background:#2e8b57}
+.vig{animation:pulse 1.4s ease-in-out infinite}
+main{max-width:1000px;margin:auto;padding:18px max(4vw,14px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-bottom:16px}
+.card h2{font-size:clamp(24px,4vw,34px);margin-bottom:8px}.card h3{font-size:18px;margin:20px 0 8px}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+input[type=text],select{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.btn{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--buoy);color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sm{min-height:40px;font-size:15px;padding:0 14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.opt:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:14px}
+.opt{border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:16px;text-align:left;cursor:pointer;min-height:96px}
+.opt b{display:block;font-size:22px;font-weight:900}.opt span{color:var(--mut);font-size:14px}
+.opt.more{border-color:color-mix(in srgb,var(--buoy) 60%,var(--line))}.opt.yes,.opt.oppose{border-color:var(--bad)}.opt.no,.opt.agree{border-color:var(--ok)}.opt.chase{border-color:#1f4fa8}
+.ev{border-radius:14px;padding:18px;color:#fff;margin:8px 0 4px}
+.ev b{display:block;font-size:clamp(24px,4.4vw,34px);font-weight:900;line-height:1.2}
+.ev.calm{background:#2f7d8f}.ev.patrol{background:#1f4fa8}.ev.ill{background:#8a2b22}.ev.war{background:#3b3f46}.ev.forced{background:#7a4b0d}.ev.closed,.ev.meet{background:#2e6b4a}
+.cd{font-size:clamp(44px,10vw,72px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.note{border-left:4px solid var(--buoy);padding:6px 12px;margin:10px 0;background:color-mix(in srgb,var(--buoy) 8%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.note.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.priv{display:flex;flex-wrap:wrap;gap:8px 24px;padding:12px 14px;border-radius:12px;background:var(--bg);margin:10px 0}.priv b{font-size:20px}
+.pm{display:inline-flex;gap:3px;vertical-align:middle}.pm i{width:12px;height:14px;border-radius:3px;background:var(--line)}.pm i.on{background:var(--bad)}
+.votes{display:flex;gap:16px;flex-wrap:wrap;font-size:20px}.votes b{font-size:44px;font-weight:900;line-height:1}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.pp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.pp.done{border-color:var(--ok)}.pp.off{opacity:.5}
+.pp button{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;min-width:32px;min-height:32px}
+.share{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.share{grid-template-columns:1fr}}
+#qr{background:#fff;padding:10px;border-radius:10px;width:max-content}
+.code{font-size:clamp(40px,8vw,64px);font-weight:900;letter-spacing:.08em;line-height:1}
+.link{word-break:break-all;font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv{display:flex;gap:4px;flex-wrap:wrap;align-items:end}.lv div{flex:1 1 24px;text-align:center;font-size:12px;color:var(--mut)}
+.lv i{display:block;border-radius:5px 5px 0 0;background:var(--sea);margin-bottom:4px}.lv i.z{background:var(--bad);height:4px}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:32px}ul{padding-left:1.3em}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="top"><div class="bar"><div><h1>最後一條魚</h1><small>漁場公地悲劇・SDG 14 保育海洋生態</small></div><div class="stats" id="stats"></div></div><div id="alert" role="alert"></div><div id="info"></div><div class="seaw" id="sea"></div></header>
+<main id="app"><div class="card"><h2>載入中…</h2></div></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ---------- 規則常數 ---------- */
+const LV=['枯竭','瀕危','稀少','普通','健康','豐收'],PRICE=[0,30,20,15,12,10];
+const FMAX=10,FSTART=8,lvOf=f=>Math.ceil(f/2);
+const SH=10,PS=5,FINE=20,BYC=.25,SHARE={rest:0,norm:1,more:3,chase:0},MAXP=10,MEET_EVERY=3;
+const CH={rest:'今天休漁',norm:'正常撈',more:'撈多點',sick:'病倒中',chase:'出海驅趕'};
+const TYPES={human:'玩家',greedy:'電腦・貪心型',calm:'電腦・佛系型'};
+const EV={calm:{t:'風平浪靜',d:'今天沒什麼特別的事。'},
+ patrol:{t:'海巡署巡邏中',d:'今天抽查很嚴：選「撈多點」被罰的機率從 20% 提高到 50%。'},
+ ill:{t:'非法漁船入侵',d:'外來漁船來偷撈了！可以選「出海驅趕」：這回合不捕魚，但只要一半以上的人去驅趕，就能把它趕走，驅趕的人還能領海巡獎金。人不夠的話，魚群會額外減少。'},
+ war:{t:'他國軍艦出現',d:'海巡被引走了！這回合大家不出海，改成匿名投票：要不要趁機非法捕撈？'},
+ forced:{t:'全體壓力爆表',d:'大家都撐不住了，這回合全員強制休漁。'},
+ closed:{t:'禁漁期',d:'漁會通過了禁漁期，這回合全員休漁，讓魚群喘口氣。'}};
+const PROPS={nomore:{t:'禁止撈多點',d:'接下來兩回合，任何人都不能選「撈多點」。'},closed:{t:'設立禁漁期',d:'下一回合全員休漁，魚群可以恢復。'},strict:{t:'加強海巡',d:'接下來兩回合，撈多點被罰的機率再加 30%。'}};
+const PFX='lastfish-v1-';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const money=v=>(v<0?'−$':'$')+Math.abs(v);
+const pm=v=>`<span class="pm" aria-label="壓力 ${v}/${PS}">${Array.from({length:PS},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('')}</span>`;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+/* ---------- 共用畫面 ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function drawSea(f){
+  const lv=lvOf(f),n=f*5,r=rng(11),g=rng(5),warn=lv&&lv<=2;let s='',w='';
+  for(let i=0;i<50;i++){const x=20+r()*360,y=18+r()*120,z=.7+r()*.6,d=r()<.5?1:-1;if(i<n)s+=`<use href="#fs" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(z*d).toFixed(2)} ${z.toFixed(2)})"/>`}
+  for(let i=0;i<16;i++){const x=12+i*24+g()*10,h=18+g()*22;w+=i<f*1.5+1?`<path d="M${x.toFixed(0)} 190q-6-${(h/2).toFixed(0)} 0-${h.toFixed(0)}q6-6 2-14" stroke="#3fae7a" stroke-width="3" fill="none" stroke-linecap="round"/>`:`<path d="M${x.toFixed(0)} 190l3-6l3 6" stroke="#6d6250" stroke-width="2" fill="none"/>`}
+  $('#sea').innerHTML=`<svg viewBox="0 0 400 200" role="img" aria-label="漁場：${LV[lv]}"><defs><g id="fs"><path d="M-9 0Q-1-6 8 0Q-1 6-9 0Z"/><path d="M-8 0L-14-5V5Z"/><circle cx="4" cy="-1" r="1.1" fill="#073449"/></g><linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a52"/><stop offset="1" stop-color="#1b2f35"/></linearGradient></defs><path d="M0 178Q100 170 200 180T400 176V200H0Z" fill="url(#bd)"/>${w}${warn?'<rect class="vig" width="400" height="200" fill="#ff2d20" opacity=".35"/>':''}<g class="fishes" fill="${warn?'#ff9a8a':'#f6d77a'}">${s}</g>${lv===1?'<text x="200" y="100" text-anchor="middle" fill="#fff" font-size="22" font-weight="900" class="vig">魚快沒了！</text>':''}${f===0?'<text x="200" y="90" text-anchor="middle" fill="#ffb39a" font-size="20" font-weight="900">一條魚都沒了</text>':''}</svg>`;
+}
+function head(p){
+  const f=p?p.fish:FSTART,lv=lvOf(f),sh=p?p.sh:0,inGame=p&&p.phase!=='lobby';
+  $('#stats').innerHTML=`${inGame?`<div class="stat"><b>${Math.min(p.round,p.rounds)}/${p.rounds}</b><span>回合</span></div>`:''}<div class="stat ${lv<=2&&inGame?'alarm':''}"><b>${LV[lv]}</b><div class="meter fm">${Array.from({length:FMAX},(_,i)=>`<i class="${i<f?'on':''}"></i>`).join('')}</div><span>魚群 ${f}/${FMAX}</span></div><div class="stat"><b>$${PRICE[lv]||'—'}</b><span>市場價／份</span></div><div class="stat"><div class="meter ${sh>=7&&inGame?'hot':''}">${Array.from({length:SH},(_,i)=>`<i class="${i<sh?'on':''}"></i>`).join('')}</div><span>共享壓力 ${sh}/${SH}</span></div>`;
+  drawSea(f);
+  const al=[];
+  if(inGame&&lv===1)al.push('警告：魚群瀕危！再減少下去，全體直接輸！');
+  else if(inGame&&lv===2)al.push('注意：魚群稀少，再撈下去就要瀕危了');
+  if(inGame&&sh>=SH)al.push('共享壓力爆表：全員強制休漁');
+  else if(inGame&&sh>=7)al.push(`共享壓力快爆了（${sh}/${SH}）！滿了就全員強制休漁`);
+  $('#alert').innerHTML=al.map(t=>`<div>${t}</div>`).join('');
+  $('#info').innerHTML=inGame?(p.info||[]).map(x=>`<span class="${x.sp?'sp':''}">${esc(x.t)}</span>`).join(''):'';
+}
+const evHTML=p=>`<div class="ev ${p.ev}"><b>${EV[p.ev].t}</b>${EV[p.ev].d}</div>${p.spawn&&!['forced','closed','war'].includes(p.ev)?'<div class="note ok"><b>產卵季：</b>這回合魚群的增加和減少都加倍。休漁效果最好，撈多點傷害也最大。</div>':''}${['calm','patrol','ill'].includes(p.ev)?`<p class="mut" style="font-size:14px">魚越多越容易引來非法漁船，目前出現機率約 ${p.ill}%。</p>`:''}`;
+const lvChart=h=>`<div class="lv">${h.map((v,i)=>`<div><i class="${v?'':'z'}" style="${v?`height:${v*7}px`:''}"></i>${i?i:'開始'}</div>`).join('')}</div>`;
+function optsFor(p){
+  const pr=PRICE[lvOf(p.fish)];
+  if(p.ev==='war')return[['yes','投「是」','趁機非法捕撈，可能賺很多，個人壓力 +2'],['no','投「否」','守規矩，個人壓力 −2']];
+  const o=[['rest','今天休漁','賺 $0・個人壓力 −1'],['norm','正常撈',`賺 $${pr}`]];
+  if(!p.nomore)o.push(['more','撈多點',`賺 $${pr*3}・${p.fineP}% 被海巡罰・${BYC*100}% 混獲保育類`]);
+  if(p.ev==='ill')o.push(['chase','出海驅趕',`不捕魚。一半以上的人去就能趕走非法漁船，各領獎金 $${pr}`]);
+  return o;
+}
+function resHTML(p){
+  const r=p.res,l0=lvOf(r.f0),l1=lvOf(r.f1);
+  return`<h2>${r.lose?'魚群枯竭了':r.f1>r.f0?'魚變多了':r.f1<r.f0?'魚變少了':'魚群維持不變'}</h2>
+  <p>魚群：${LV[l0]} ${r.f0} → <b>${LV[l1]} ${r.f1}</b>（滿分 ${FMAX}）　市場價：$${PRICE[l0]} → <b>$${PRICE[l1]||'—'}</b></p>
+  ${r.war?`<div class="votes"><span><b class="bad">${r.war.k}</b> 票是</span><span><b class="ok">${r.war.m-r.war.k}</b> 票否</span></div><p class="mut">${r.war.k===0?'全員守住了。':r.war.k===r.war.m?'所有人都選擇背叛，海被掏空了。':'有人趁亂偷撈……是誰呢？'}</p>`:''}
+  ${r.spawn?'<div class="note ok">產卵季：這回合魚群的變化加倍了。</div>':''}
+  ${r.ill?(r.ill.ok?`<div class="note ok">${r.ill.chase} 人出海驅趕，成功趕走非法漁船！每位驅趕的人領到海巡獎金 $${r.ill.bounty}。</div>`:`<div class="note bad">只有 ${r.ill.chase} 人去驅趕（需要 ${r.ill.need} 人），非法漁船撈走一大票，魚群額外減少 2。</div>`):''}
+  ${r.byc.length?`<div class="note bad">${r.byc.map(esc).join('、')} 混獲了海龜或鯊魚等保育類動物：共享壓力 +${r.byc.length}，混獲的人個人壓力 +1。</div>`:''}
+  ${r.lost?`<div class="note bad">魚群減少 ${r.lost}，共享壓力跟著上升。</div>`:''}
+  ${r.f1>r.f0?'<div class="note ok">魚變多了，但非法漁船聞風而來，下回合出現的機率上升。</div>':''}
+  ${r.shFull&&!r.lose?'<div class="note bad">共享壓力爆表！下回合全員強制休漁。</div>':''}
+  ${r.nextSick.length&&!r.lose?`<div class="note bad">${r.nextSick.map(esc).join('、')} 個人壓力滿了，下回合病倒。</div>`:''}
+  ${r.choices?`<h3>大家的選擇</h3><table class="stack"><thead><tr><th>漁民</th><th>選擇</th><th>備註</th></tr></thead><tbody>${r.choices.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${CH[c.c]||'—'}</td><td>${[c.fined?'<b class="bad">被海巡抓到</b>':'',c.byc?'<b class="bad">混獲</b>':''].filter(Boolean).join('・')}</td></tr>`).join('')}</tbody></table>`:''}
+  <h3>魚群紀錄</h3>${lvChart(p.hist)}`;
+}
+function meetHTML(p){
+  const m=p.meet,pr=PROPS[m.prop];
+  return`<p class="mut">第 ${p.round} 回合結束・漁會會議</p><div class="ev meet"><b>提案：${pr.t}</b>${pr.d}</div>
+  ${m.done?`<div class="votes"><span><b class="ok">${m.a}</b> 票贊成</span><span><b class="bad">${m.n}</b> 票反對</span></div><div class="note ${m.pass?'ok':'bad'}">${m.pass?`提案通過！${pr.d}`:'沒有過半數贊成，提案沒有通過。'}</div>`:'<p>大家匿名投票，過半數贊成就通過。</p>'}`;
+}
+function endHTML(p){
+  const e=p.end;
+  return`<h2>${e.lose?'全體落敗：海裡一條魚都沒了':`${esc(e.rank[0].name)} 獲勝！`}</h2>
+  <p>${e.lose?'不管誰賺最多，沒有魚的海養不活任何人。':`漁場撐到了最後，魚群狀態：${LV[lvOf(p.fish)]}。`}</p>
+  <h3>真相公開</h3><table class="stack"><thead><tr><th>漁民</th><th class="n">錢</th><th class="n">撈多點次數</th><th class="n">混獲次數</th><th class="n">投「是」次數</th><th>個人壓力</th></tr></thead><tbody>${e.rank.map(q=>`<tr><td><b>${esc(q.name)}</b> <span class="mut">${TYPES[q.type]||''}</span></td><td class="n">${e.lose?'<s>'+money(q.money)+'</s>':money(q.money)}</td><td class="n">${q.more}</td><td class="n">${q.byc}</td><td class="n">${q.yes}</td><td>${pm(q.st)}</td></tr>`).join('')}</tbody></table>
+  <h3>魚群紀錄</h3>${lvChart(p.hist)}
+  <h3>討論一下</h3><ul><li>討論時間裡誰說了謊？軍艦回合誰投了「是」？</li><li>撈多點的人錢比較多，但壓力和混獲的代價是大家一起扛的。這公平嗎？</li><li>漁會提案為什麼通過或沒通過？現實中的禁漁期、配額，也是這樣吵出來的。</li></ul>`;
+}
+const RULES=`<details><summary>規則（一分鐘看完）</summary><ul>
+<li><b>怎麼贏：</b>結束時錢最多的人贏。但只要魚群「枯竭」，<b>全體直接輸</b>。</li>
+<li><b>每回合：</b>先有一段討論時間，大家可以互相承諾（也可以說謊）。然後秘密選擇：休漁（0 份）、正常撈（1 份）、撈多點（3 份）。</li>
+<li><b>撈多點的風險：</b>20% 機率被海巡罰款（海巡巡邏時 50%），25% 機率混獲海龜或鯊魚，害全體共享壓力 +1、自己個人壓力 +1。</li>
+<li><b>魚會怎麼變：</b>撈多點的人比休漁的人多，魚就減少；多很多，減少更多。休漁的人比較多，魚就增加。<b>產卵季</b>（第 3、7、11 回合）的變化加倍。</li>
+<li><b>市場價：</b>魚越少，每份越貴（豐收 $10 → 瀕危 $30）。</li>
+<li><b>共享壓力：</b>魚少一格壓力加 1，滿了就全員強制休漁。<b>個人壓力：</b>賺最少的人加 1，休漁減 1，滿 ${PS} 格病倒一回合。錢和個人壓力只顯示在自己的手機上。</li>
+<li><b>事件：</b>海巡巡邏、非法漁船（魚越多越容易出現，一半以上的人「出海驅趕」才趕得走）、他國軍艦（匿名投票要不要趁機非法捕撈）。</li>
+<li><b>漁會會議：</b>每 ${MEET_EVERY} 回合開一次會，匿名投票表決一條新規則：禁止撈多點、禁漁期或加強海巡。</li></ul></details>`;
+
+/* ---------- 首頁 ---------- */
+function home(){
+  head(null);
+  app.innerHTML=`<div class="card"><h2>多人連線版</h2><p>投影的電腦按「開房間」，其他人用手機點房主的連結加入。不用註冊，也不用下載。</p>
+  <div class="acts"><button class="btn" id="mk">我要開房間</button></div>
+  <h3>或輸入房號加入</h3><form id="jf" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="rc" placeholder="例如 K7QM" maxlength="6" style="flex:1 1 160px;text-transform:uppercase" aria-label="房號"><button class="btn ghost">加入</button></form>${RULES}</div>`;
+  $('#mk').onclick=()=>{try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}host()};
+  $('#jf').onsubmit=e=>{e.preventDefault();const c=$('#rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.search='?room='+c};
+}
+function fail(msg){app.innerHTML=`<div class="card"><h2>連線出了問題</h2><p>${msg}</p><p class="mut">學校 Wi-Fi 有時會擋這種連線。可以改用手機網路，或讓大家連同一支手機的熱點再試一次。</p><div class="acts"><button class="btn" onclick="location.reload()">重新整理再試一次</button></div></div>`}
+
+/* ---------- 房主 ---------- */
+let peer=null,G=null,AC=null,alarmed='';
+function siren(){
+  if(!AC)return;try{AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';
+  for(let i=0;i<4;i++){o.frequency.setValueAtTime(880,t+i*.3);o.frequency.setValueAtTime(620,t+i*.3+.15)}
+  g.gain.setValueAtTime(.08,t);g.gain.setValueAtTime(0,t+1.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1.25)}catch(e){}
+}
+function host(){
+  if(typeof Peer==='undefined')return fail('連線元件載入失敗，請確認網路。');
+  const code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+  app.innerHTML='<div class="card"><h2>正在開房間…</h2></div>';
+  const to=setTimeout(()=>{if(!G)fail('開房間一直沒有回應。如果你是在聊天室或檔案預覽裡打開這個檔案，預覽會擋住連線，請改用 GitHub Pages 的網址打開。')},12000);
+  try{peer=new Peer(PFX+code)}catch(e){clearTimeout(to);return fail('連線元件啟動失敗。')}
+  peer.on('open',()=>{clearTimeout(to);G={code,phase:'lobby',rounds:10,talk:30,round:0,fish:FSTART,sh:0,boost:0,hist:[FSTART],ps:[],res:null,rules:{},closedNext:false};sendAll()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();host()}else if(!G){clearTimeout(to);fail('開房間失敗（'+esc(e.type)+'）。')}});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('connection',c=>{
+    c.on('data',d=>onMsg(c,d));
+    c.on('close',()=>{const p=G&&G.ps.find(q=>q.conn===c);if(p){p.conn=null;sendAll()}});
+  });
+  window.addEventListener('beforeunload',e=>{if(G&&G.ps.length){e.preventDefault();e.returnValue=''}});
+  setInterval(tick,250);
+}
+function tick(){
+  if(!G||G.phase!=='talk')return;
+  const left=Math.ceil((G.talkEnd-Date.now())/1000);
+  if(left<=0){G.phase='pick';if(G.ps.every(q=>q.pick))resolve();else sendAll()}
+  else if($('#cd'))$('#cd').textContent=left;
+}
+const illChance=()=>Math.min(.55,.1+.15*G.boost);
+const nomore=()=>(G.rules.nomore||0)>=G.round;
+const fineP=()=>Math.min(.8,(G.ev==='patrol'?.5:.2)+((G.rules.strict||0)>=G.round?.3:0));
+const isSpawn=r=>r%4===3;
+function newP(name,type,id){return{id:id||Math.random().toString(36).slice(2),name,type,conn:null,money:0,st:0,sick:false,more:0,yes:0,byc:0,last:null,pick:null,vote:null}}
+function okPick(k){if(G.ev==='war')return k==='yes'||k==='no';if(k==='rest'||k==='norm')return true;if(k==='more')return!nomore();if(k==='chase')return G.ev==='ill';return false}
+function onMsg(c,d){
+  if(!G||!d||typeof d!=='object')return;
+  if(d.t==='join'){
+    const pid=String(d.pid||'').slice(0,40),name=String(d.name||'').trim().slice(0,10)||'漁民';
+    let p=G.ps.find(q=>q.id===pid&&q.type==='human');
+    if(p){p.conn=c}
+    else if(G.phase!=='lobby'){c.send({t:'full',msg:'遊戲已經開始了，等下一局再加入吧。'});return}
+    else if(G.ps.length>=MAXP){c.send({t:'full',msg:'房間已經滿了。'});return}
+    else{p=newP(name,'human',pid);p.conn=c;G.ps.push(p)}
+    sendAll();
+  }else if(d.t==='pick'){
+    const p=G.ps.find(q=>q.conn===c);if(!p||G.phase!=='pick'||p.pick||!okPick(d.k))return;
+    p.pick=d.k;if(G.ps.every(q=>q.pick))resolve();else sendAll();
+  }else if(d.t==='vote'){
+    const p=G.ps.find(q=>q.conn===c);if(!p||G.phase!=='meet'||G.meet.done||p.vote||!['agree','oppose'].includes(d.k))return;
+    p.vote=d.k;if(G.ps.every(q=>q.vote))closeMeet();else sendAll();
+  }
+}
+function pub(){
+  const info=[];
+  if(G.phase!=='lobby'){
+    if(G.spawn&&G.phase!=='meet')info.push({t:'本回合：產卵季',sp:1});
+    else if(isSpawn(G.round+1)&&G.round<G.rounds)info.push({t:`第 ${G.round+1} 回合是產卵季`,sp:1});
+    if(nomore())info.push({t:`禁止撈多點（到第 ${G.rules.nomore} 回合）`});
+    if((G.rules.strict||0)>=G.round)info.push({t:`加強海巡（到第 ${G.rules.strict} 回合）`});
+    if(G.closedNext)info.push({t:'下回合：禁漁期'});
+  }
+  return{phase:G.phase,round:G.round,rounds:G.rounds,fish:G.fish,sh:G.sh,ev:G.ev,spawn:G.spawn,ill:Math.round(illChance()*100),hist:G.hist,res:G.res,code:G.code,info,
+    nomore:nomore(),fineP:Math.round(fineP()*100),meet:G.meet||null,talkLeft:G.phase==='talk'?Math.max(0,Math.ceil((G.talkEnd-Date.now())/1000)):0,
+    players:G.ps.map(q=>({name:q.name,type:q.type,picked:!!q.pick,voted:!!q.vote,sick:q.sick,on:q.type!=='human'||!!(q.conn&&q.conn.open)})),
+    end:G.phase==='end'?{lose:G.fish===0,rank:[...G.ps].sort((a,b)=>b.money-a.money).map(q=>({name:q.name,type:q.type,money:q.money,more:q.more,yes:q.yes,byc:q.byc,st:q.st}))}:null};
+}
+function sendAll(){
+  const p=pub();
+  G.ps.forEach(q=>{if(q.conn&&q.conn.open){try{q.conn.send({t:'state',pub:p,me:{name:q.name,money:q.money,st:q.st,last:q.last,pick:q.pick,vote:q.vote,sick:q.sick}})}catch(e){}}});
+  hostView(p);
+}
+function hostView(p){
+  head(p);
+  if(p.phase==='result'&&(lvOf(p.fish)<=2||p.sh>=7)&&alarmed!==p.hist.length+'-'+p.round){alarmed=p.hist.length+'-'+p.round;siren()}
+  const st=q=>p.phase==='meet'?(q.voted?'已投票':'思考中…'):q.sick&&p.phase==='pick'?'病倒中':!q.on?'離線':p.phase==='pick'?(q.picked?'已決定':'思考中…'):TYPES[q.type];
+  const ppl=`<div class="ppl">${p.players.map((q,i)=>`<div class="pp ${(p.phase==='pick'&&q.picked)||(p.phase==='meet'&&q.voted)?'done':''} ${q.on?'':'off'}"><span><b>${esc(q.name)}</b><br><small class="mut">${st(q)}</small></span>${p.phase==='lobby'?`<button data-rm="${i}" aria-label="移除 ${esc(q.name)}">×</button>`:''}</div>`).join('')}</div>`;
+  if(p.phase==='lobby'){
+    const url=location.origin+location.pathname+'?room='+p.code;
+    app.innerHTML=`<div class="card"><h2>掃碼或點連結加入</h2><div class="share"><div id="qr"></div><div><p class="mut" style="margin:0">房號</p><div class="code">${p.code}</div><p class="link">${esc(url)}</p><button class="btn sm ghost" id="cp">複製連結</button></div></div>
+    <p class="note">房主請不要關掉或重新整理這一頁，否則房間會消失。</p>
+    <h3>已加入的漁民（${p.players.length}）</h3>${p.players.length?ppl:'<p class="mut">還沒有人加入。</p>'}
+    <div class="acts"><button class="btn sm ghost" id="ag">+ 電腦貪心型</button><button class="btn sm ghost" id="ac">+ 電腦佛系型</button></div>
+    <div class="acts"><label style="display:flex;gap:8px;align-items:center">回合數<select id="rd" style="width:90px">${[8,10,12].map(v=>`<option ${v==p.rounds?'selected':''}>${v}</option>`).join('')}</select></label><label style="display:flex;gap:8px;align-items:center">討論時間<select id="tk" style="width:110px">${[[0,'不討論'],[30,'30 秒'],[60,'60 秒'],[90,'90 秒']].map(([v,t])=>`<option value="${v}" ${v==G.talk?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <div class="acts"><button class="btn" id="go" ${p.players.length<2?'disabled':''}>開始遊戲</button></div>${RULES}</div>`;
+    try{new QRCode($('#qr'),{text:url,width:150,height:150})}catch(e){$('#qr').remove()}
+    $('#cp').onclick=()=>{navigator.clipboard.writeText(url).then(()=>{$('#cp').textContent='已複製'},()=>{$('#cp').textContent='請手動複製'})};
+    $('#ag').onclick=()=>{if(G.ps.length<MAXP){G.ps.push(newP('貪心'+(G.ps.length+1),'greedy'));sendAll()}};
+    $('#ac').onclick=()=>{if(G.ps.length<MAXP){G.ps.push(newP('佛系'+(G.ps.length+1),'calm'));sendAll()}};
+    $('#rd').onchange=e=>{G.rounds=+e.target.value;sendAll()};
+    $('#tk').onchange=e=>{G.talk=+e.target.value};
+    app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const q=G.ps.splice(+b.dataset.rm,1)[0];if(q&&q.conn){try{q.conn.send({t:'full',msg:'你被房主移出房間了。'})}catch(e){}}sendAll()});
+    $('#go').onclick=start;
+  }else if(p.phase==='talk'){
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合・討論時間</p>${evHTML(p)}<h3>大家先聊聊，等一下再秘密決定</h3><div class="cd" id="cd">${p.talkLeft}</div><p class="mut">可以互相承諾「這回合我休漁」，但選擇是秘密的。</p><div class="acts"><button class="btn sm ghost" id="sk">提早結束討論</button></div></div>`;
+    $('#sk').onclick=()=>{G.talkEnd=0;tick()};
+  }else if(p.phase==='pick'){
+    const rest0=p.ev==='forced'||p.ev==='closed',waiting=G.ps.filter(q=>!q.pick).length;
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合</p>${evHTML(p)}
+    ${rest0?'':`<h3>${p.ev==='war'?'匿名投票中':'大家正在決定'}（${G.ps.length-waiting}/${G.ps.length}）</h3>${ppl}`}
+    <div class="acts">${rest0?'<button class="btn" id="rs">看結果</button>':'<button class="btn sm ghost" id="sk">跳過還沒決定的人</button>'}</div>
+    ${rest0?'':`<p class="mut" style="font-size:14px">有人斷線或卡住時，可以按「跳過」：沒決定的人會自動選「${p.ev==='war'?'投否':'正常撈'}」。</p>`}</div>`;
+    if($('#rs'))$('#rs').onclick=resolve;
+    if($('#sk'))$('#sk').onclick=()=>{G.ps.forEach(q=>{if(!q.pick)q.pick=G.ev==='war'?'no':'norm'});resolve()};
+  }else if(p.phase==='result'){
+    const end=p.res.lose||G.round>=G.rounds,meet=!end&&G.round%MEET_EVERY===0;
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合結果</p>${resHTML(p)}<div class="acts"><button class="btn" id="nx">${end?'看最終結算':meet?'召開漁會會議':'下一回合'}</button></div></div>`;
+    $('#nx').onclick=()=>{if(end){G.phase='end';sendAll()}else if(meet)openMeet();else{G.round++;round()}};
+  }else if(p.phase==='meet'){
+    const done=p.meet.done;
+    app.innerHTML=`<div class="card">${meetHTML(p)}${done?'':`<h3>投票中（${G.ps.filter(q=>q.vote).length}/${G.ps.length}）</h3>${ppl}`}
+    <div class="acts">${done?'<button class="btn" id="nx">下一回合</button>':'<button class="btn sm ghost" id="sk">跳過還沒投票的人（算反對）</button>'}</div></div>`;
+    if($('#nx'))$('#nx').onclick=()=>{G.meet=null;G.round++;round()};
+    if($('#sk'))$('#sk').onclick=()=>{G.ps.forEach(q=>{if(!q.vote)q.vote='oppose'});closeMeet()};
+  }else{
+    app.innerHTML=`<div class="card">${endHTML(p)}<div class="acts"><button class="btn" id="again">回大廳再玩一局</button></div></div>`;
+    $('#again').onclick=()=>{Object.assign(G,{phase:'lobby',fish:FSTART,sh:0,boost:0,hist:[FSTART],res:null,round:0,rules:{},closedNext:false,meet:null});G.ps=G.ps.filter(q=>q.type!=='human'||(q.conn&&q.conn.open));sendAll()};
+  }
+}
+function start(){
+  Object.assign(G,{round:1,fish:FSTART,sh:0,boost:0,hist:[FSTART],res:null,rules:{},closedNext:false,meet:null});
+  G.ps.forEach(q=>Object.assign(q,{money:0,st:0,sick:false,more:0,yes:0,byc:0,last:null,pick:null,vote:null}));
+  round();
+}
+function ai(q){
+  if(G.ev==='war')return q.type==='greedy'?'yes':'no';
+  if(q.type==='greedy')return nomore()||G.ev==='patrol'?'norm':'more';
+  if(G.ev==='ill')return'chase';
+  return lvOf(G.fish)<=2||G.spawn?'rest':'norm';
+}
+function round(){
+  const forced=G.sh>=SH,closed=G.closedNext;G.closedNext=false;
+  G.spawn=isSpawn(G.round);
+  if(forced)G.ev='forced';else if(closed)G.ev='closed';
+  else{const r=Math.random(),pi=illChance();G.ev=r<.15?'war':r<.15+pi?'ill':r<.4+pi?'patrol':'calm'}
+  const rest0=forced||closed;
+  G.ps.forEach(q=>{q.sick=q.st>=PS;q.vote=null;q.pick=rest0?'rest':q.sick?'sick':q.type!=='human'?ai(q):null});
+  G.res=null;
+  if(!rest0&&G.talk>0&&G.ps.some(q=>!q.pick)){G.phase='talk';G.talkEnd=Date.now()+G.talk*1000;sendAll();return}
+  G.phase='pick';
+  if(!rest0&&G.ps.every(q=>q.pick))resolve();else sendAll();
+}
+function resolve(){
+  const ps=G.ps,pr=PRICE[lvOf(G.fish)],f0=G.fish,rest0=G.ev==='forced'||G.ev==='closed',inc=ps.map(()=>0),dst=ps.map(()=>0),fined=ps.map(()=>false),bc=ps.map(()=>false);
+  let dF=0,shX=0,war=null,ill=null;
+  if(rest0){ps.forEach((q,i)=>{dst[i]-=1});dF=2}
+  else if(G.ev==='war'){
+    const v=ps.map(q=>q.pick).filter(c=>c==='yes'||c==='no'),k=v.filter(c=>c==='yes').length,m=v.length;war={k,m};
+    if(m&&k===0){dF=2;shX=-3;ps.forEach((q,i)=>{if(q.pick==='no')dst[i]-=2})}
+    else if(m&&k===m){dF=-6;shX=k;ps.forEach((q,i)=>{if(q.pick==='yes'){inc[i]=pr*2;dst[i]+=2;q.yes++}})}
+    else if(m){dF=k>m/2?-4:-2;shX=k;ps.forEach((q,i)=>{if(q.pick==='yes'){inc[i]=pr*4;dst[i]+=2;q.yes++}else if(q.pick==='no')dst[i]-=2})}
+  }else{
+    let more=0,rest=0,chase=0;const fp=fineP();
+    ps.forEach((q,i)=>{const c=q.pick;if(c==='sick')return;
+      if(c==='rest'){rest++;dst[i]-=1}if(c==='chase'){rest++;chase++}
+      inc[i]=(SHARE[c]||0)*pr;
+      if(c==='more'){more++;q.more++;if(Math.random()<BYC){bc[i]=true;q.byc++;shX++;dst[i]+=1}if(Math.random()<fp){fined[i]=true;inc[i]=-FINE}}});
+    const d=more-rest,act=ps.filter(q=>q.pick!=='sick').length;
+    dF=d<0?1:d===0?0:d>=Math.max(2,Math.ceil(act/2))?-2:-1;
+    if(G.spawn)dF*=2;
+    if(G.ev==='ill'){const need=Math.max(1,Math.ceil(act/2)),ok=chase>=need;ill={chase,need,ok,bounty:pr};
+      if(ok)ps.forEach((q,i)=>{if(q.pick==='chase')inc[i]=pr});else dF-=2}
+  }
+  const lo=Math.min(...inc);if(!inc.every(v=>v===lo))ps.forEach((q,i)=>{if(inc[i]===lo)dst[i]+=1});
+  G.fish=cl(f0+dF,0,FMAX);const lost=Math.max(0,f0-G.fish);
+  G.sh=cl(G.sh+lost+shX,0,SH);if(G.ev==='forced')G.sh=Math.min(G.sh,5);
+  if(G.fish>f0)G.boost++;if(G.ev==='ill')G.boost=0;
+  ps.forEach((q,i)=>{q.money+=inc[i];const was=q.sick;q.st=was?2:cl(q.st+dst[i],0,PS);
+    q.last=`${money(inc[i])}${fined[i]?'（被海巡罰款）':''}${bc[i]?'（混獲）':''}${was?'，休養後壓力降到 2':dst[i]?`，壓力 ${dst[i]>0?'+':'−'}${Math.abs(dst[i])}`:''}`});
+  G.hist.push(G.fish);
+  G.res={f0,f1:G.fish,war,ill,lost,spawn:G.spawn&&!rest0&&!war&&dF!==0,byc:ps.filter((q,i)=>bc[i]).map(q=>q.name),shFull:G.sh>=SH,lose:G.fish===0,nextSick:ps.filter(q=>q.st>=PS).map(q=>q.name),
+    choices:!war&&!rest0?ps.map((q,i)=>({name:q.name,c:q.pick,fined:fined[i],byc:bc[i]})):null};
+  G.phase='result';sendAll();
+}
+function openMeet(){
+  const keys=Object.keys(PROPS);let prop=keys[Math.floor(Math.random()*keys.length)];
+  if(lvOf(G.fish)<=2&&Math.random()<.6)prop='closed';
+  G.meet={prop,done:false};G.phase='meet';
+  G.ps.forEach(q=>{q.vote=q.type==='human'?null:(q.type==='calm'?'agree':'oppose')});
+  if(G.ps.every(q=>q.vote))closeMeet();else sendAll();
+}
+function closeMeet(){
+  const a=G.ps.filter(q=>q.vote==='agree').length,n=G.ps.length-a,pass=a>G.ps.length/2;
+  Object.assign(G.meet,{done:true,a,n,pass});
+  if(pass){const p=G.meet.prop;if(p==='closed')G.closedNext=true;else G.rules[p]=G.round+2}
+  sendAll();
+}
+
+/* ---------- 玩家（手機） ---------- */
+let conn=null,S=null,myName='',tries=0,talkEnd=0;
+const pid=store.get('lf-pid')||(()=>{const v=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('lf-pid',v);return v})();
+function joinForm(){
+  head(null);
+  app.innerHTML=`<div class="card"><p class="mut">房號 ${esc(ROOM)}</p><h2>加入漁場</h2><form id="nf"><label for="nm" class="mut">你的名字（最多 10 個字）</label><input type="text" id="nm" maxlength="10" value="${esc(store.get('lf-name')||'')}" required><div class="acts"><button class="btn">加入</button></div></form>${RULES}</div>`;
+  $('#nf').onsubmit=e=>{e.preventDefault();myName=$('#nm').value.trim();if(!myName)return;store.set('lf-name',myName);connect()};
+}
+function connect(){
+  if(typeof Peer==='undefined')return fail('連線元件載入失敗，請確認網路。');
+  app.innerHTML='<div class="card"><h2>連線中…</h2><p class="mut">正在找房主的房間。</p></div>';
+  if(peer){try{peer.destroy()}catch(e){}}
+  try{peer=new Peer()}catch(e){return fail('連線元件啟動失敗。')}
+  const to=setTimeout(()=>{if(!S)fail('等太久都連不上房間。請確認房主的頁面還開著。')},20000);
+  peer.on('open',()=>{
+    conn=peer.connect(PFX+ROOM,{reliable:true});
+    conn.on('open',()=>{tries=0;conn.send({t:'join',name:myName,pid})});
+    conn.on('data',d=>{if(!d)return;if(d.t==='state'){clearTimeout(to);S=d;if(d.pub.phase==='talk')talkEnd=Date.now()+d.pub.talkLeft*1000;playerView()}else if(d.t==='full'){clearTimeout(to);app.innerHTML=`<div class="card"><h2>進不去</h2><p>${esc(d.msg)}</p></div>`}});
+    conn.on('close',lost);
+  });
+  peer.on('error',e=>{clearTimeout(to);if(e.type==='peer-unavailable')fail('找不到這個房間。可能是房號打錯，或房主已經關掉頁面。');else if(S)lost();else fail('連線失敗（'+esc(e.type)+'）。')});
+  setInterval(()=>{if(S&&S.pub.phase==='talk'&&$('#cd'))$('#cd').textContent=Math.max(0,Math.ceil((talkEnd-Date.now())/1000))},250);
+}
+function lost(){
+  if(tries++<3){app.insertAdjacentHTML('afterbegin','<div class="note bad">斷線了，正在重新連線…</div>');setTimeout(connect,1500)}
+  else fail('和房主的連線中斷了。');
+}
+function send(t,k){if(conn&&conn.open){conn.send({t,k});if(t==='pick')S.me.pick=k;else S.me.vote=k;playerView()}}
+function playerView(){
+  const p=S.pub,me=S.me;head(p);
+  if(p.phase==='result'&&(lvOf(p.fish)<=2||p.sh>=7)&&S.buzzed!==p.hist.length){S.buzzed=p.hist.length;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+  const priv=`<div class="priv"><span>你的錢 <b>${money(me.money)}</b></span><span>個人壓力 ${pm(me.st)}</span>${me.last?`<span class="mut">上回合：${esc(me.last)}</span>`:''}</div>`;
+  if(p.phase==='lobby'){
+    app.innerHTML=`<div class="card"><p class="mut">房號 ${esc(p.code)}</p><h2>你好，${esc(me.name)}</h2><p>已經加入了，等房主開始遊戲。</p><h3>房間裡的漁民（${p.players.length}）</h3><div class="ppl">${p.players.map(q=>`<div class="pp"><b>${esc(q.name)}</b><small class="mut">${TYPES[q.type]}</small></div>`).join('')}</div>${RULES}</div>`;
+  }else if(p.phase==='talk'){
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合・${esc(me.name)}</p>${evHTML(p)}${priv}<h3>討論時間</h3><div class="cd" id="cd">${Math.max(0,Math.ceil((talkEnd-Date.now())/1000))}</div><p class="mut">先跟大家聊聊，時間到了才能秘密選擇。${me.sick?'你這回合病倒了，只能旁聽。':''}</p></div>`;
+  }else if(p.phase==='pick'){
+    const war=p.ev==='war';let body;
+    if(p.ev==='forced'||p.ev==='closed')body='<p>這回合全員休漁，等房主公布結果。</p>';
+    else if(me.sick)body='<div class="note bad">你病倒了，這回合在家休息。</div>';
+    else if(me.pick)body=`<div class="note ok">已送出${war?'（匿名）':`：${CH[me.pick]}`}。等其他人決定…</div>`;
+    else body=`<h3>${war?'要趁機非法捕撈嗎？（完全匿名）':'今天要怎麼撈？'}</h3><div class="opts">${optsFor(p).map(([k,t,d])=>`<button class="opt ${k}" data-k="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合・${esc(me.name)}</p>${evHTML(p)}${priv}${body}</div>`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>send('pick',b.dataset.k));
+  }else if(p.phase==='result'){
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合結果・${esc(me.name)}</p>${priv}${resHTML(p)}<p class="mut">等房主進入下一步。</p></div>`;
+  }else if(p.phase==='meet'){
+    const body=p.meet.done?'<p class="mut">等房主進入下一回合。</p>':me.vote?`<div class="note ok">已投票（匿名）。等其他人…</div>`:`<div class="opts"><button class="opt agree" data-k="agree"><b>贊成</b><span>通過這條規則</span></button><button class="opt oppose" data-k="oppose"><b>反對</b><span>不要這條規則</span></button></div>`;
+    app.innerHTML=`<div class="card">${meetHTML(p)}${priv}${body}</div>`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>send('vote',b.dataset.k));
+  }else{
+    app.innerHTML=`<div class="card">${endHTML(p)}<p class="mut">房主按「回大廳」後，就可以再玩一局。</p></div>`;
+  }
+}
+
+/* ---------- 啟動 ---------- */
+if(ROOM)joinForm();else home();
+}
+</script>
+</body></html>
