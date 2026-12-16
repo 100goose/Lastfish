@@ -172,9 +172,10 @@ const RULES=`<details><summary>規則（一分鐘看完）</summary><ul>
 function home(){
   head(null);
   app.innerHTML=`<div class="card"><h2>多人連線版</h2><p>投影的電腦按「開房間」，其他人用手機點房主的連結加入。不用註冊，也不用下載。</p>
-  <div class="acts"><button class="btn" id="mk">我要開房間</button></div>
+  <div class="acts"><button class="btn" id="mk">我要開房間</button><button class="btn ghost" id="solo">單人模式（講解用，不需網路）</button></div>
   <h3>或輸入房號加入</h3><form id="jf" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="rc" placeholder="例如 K7QM" maxlength="6" style="flex:1 1 160px;text-transform:uppercase" aria-label="房號"><button class="btn ghost">加入</button></form>${RULES}</div>`;
-  $('#mk').onclick=()=>{try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}try{loadSnd();if(snd.on&&SND.ocean)SND.ocean.play().catch(()=>{});muteBtn()}catch(e){}host()};
+  $('#mk').onclick=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();const u=AC.createBufferSource();u.buffer=AC.createBuffer(1,1,22050);u.connect(AC.destination);u.start(0)}catch(e){}try{loadSnd();muteBtn()}catch(e){}host()};
+  $('#solo').onclick=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();const u=AC.createBufferSource();u.buffer=AC.createBuffer(1,1,22050);u.connect(AC.destination);u.start(0)}catch(e){}try{loadSnd();muteBtn()}catch(e){}solo()};
   $('#jf').onsubmit=e=>{e.preventDefault();const c=$('#rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.search='?room='+c};
 }
 function fail(msg){app.innerHTML=`<div class="card"><h2>連線出了問題</h2><p>${msg}</p><p class="mut">學校 Wi-Fi 有時會擋這種連線。可以改用手機網路，或讓大家連同一支手機的熱點再試一次。</p><div class="acts"><button class="btn" onclick="location.reload()">重新整理再試一次</button></div></div>`}
@@ -186,10 +187,25 @@ function siren(){
   for(let i=0;i<4;i++){o.frequency.setValueAtTime(880,t+i*.3);o.frequency.setValueAtTime(620,t+i*.3+.15)}
   g.gain.setValueAtTime(.08,t);g.gain.setValueAtTime(0,t+1.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1.25)}catch(e){}
 }
-const SND={},snd={on:store.get('lf-mute')!=='1'};
-function loadSnd(){['ocean','alarm','patrol','illegal','warship','bycatch','net','vote','win','lose'].forEach(n=>{try{const a=new Audio(n+'.mp3');a.preload='auto';a.onerror=()=>{delete SND[n]};if(n==='ocean'){a.loop=true;a.volume=.55}SND[n]=a}catch(e){}})}
-function sfx(n){const a=SND[n];if(!a||!snd.on)return;try{a.currentTime=0;const pr=a.play();if(pr)pr.catch(()=>{})}catch(e){}}
-function alarmSnd(){if(!snd.on)return;if(SND.alarm)sfx('alarm');else siren()}
+const SNDN=['ocean','alarm','patrol','illegal','warship','bycatch','net','vote','win','lose'],AB={},SST={},snd={on:store.get('lf-mute')!=='1'};let master=null,oceanSrc=null;
+function loadSnd(){
+  if(!AC)return;master=AC.createGain();master.connect(AC.destination);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)AC.resume()});
+  SNDN.forEach(n=>{const urls=[n+'.mp3',n[0].toUpperCase()+n.slice(1)+'.mp3',n.toUpperCase()+'.mp3'];
+    const tryNext=i=>{if(i>=urls.length){SST[n]='缺檔';sndStatus();return}
+      fetch(urls[i]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)))
+        .then(buf=>{AB[n]=buf;SST[n]='ok';sndStatus();if(n==='ocean')startOcean()}).catch(()=>tryNext(i+1))};
+    tryNext(0)});
+}
+function startOcean(){if(!snd.on||!AB.ocean||oceanSrc||!AC)return;try{oceanSrc=AC.createBufferSource();oceanSrc.buffer=AB.ocean;oceanSrc.loop=true;const g=AC.createGain();g.gain.value=.55;oceanSrc.connect(g);g.connect(master);oceanSrc.start(0)}catch(e){oceanSrc=null}}
+function stopOcean(){try{if(oceanSrc)oceanSrc.stop()}catch(e){}oceanSrc=null}
+function sfx(n){if(!snd.on||!AB[n]||!AC)return;try{if(AC.state!=='running')AC.resume();const s=AC.createBufferSource();s.buffer=AB[n];s.connect(master);s.start(0)}catch(e){}}
+function alarmSnd(){if(!snd.on)return;if(AB.alarm)sfx('alarm');else siren()}
+function sndStatus(){
+  const ok=SNDN.filter(n=>SST[n]==='ok').length,miss=SNDN.filter(n=>SST[n]==='缺檔');
+  const t=!AC?'這個瀏覽器不支援音效':miss.length?`音效檔：${ok}/${SNDN.length} 載入成功，找不到 ${miss.map(n=>n+'.mp3').join('、')}`:ok===SNDN.length?`音效檔：${ok}/${SNDN.length} 全部載入成功`:`音效檔載入中…（${ok}/${SNDN.length}）`;
+  const el=$('#sndst');if(el){el.textContent=t;el.className=miss.length?'note bad':'mut'}
+}
 function soundFor(p){
   const k=[p.phase,p.round,p.hist.length,p.meet&&p.meet.done?1:0].join('|');if(k===soundFor.k)return;soundFor.k=k;
   const rk=p.round+'-'+p.hist.length;
@@ -201,8 +217,19 @@ function soundFor(p){
 }
 function muteBtn(){
   const b=document.createElement('button');b.className='mute';const set=()=>{b.textContent=snd.on?'音效：開':'音效：關'};set();
-  b.onclick=()=>{snd.on=!snd.on;store.set('lf-mute',snd.on?'0':'1');set();try{if(SND.ocean){if(snd.on)SND.ocean.play().catch(()=>{});else SND.ocean.pause()}}catch(e){}};
+  b.onclick=()=>{snd.on=!snd.on;store.set('lf-mute',snd.on?'0':'1');set();try{if(AC)AC.resume()}catch(e){}if(snd.on)startOcean();else stopOcean()};
   document.querySelector('.top').appendChild(b);
+}
+function solo(){
+  G={code:'',local:true,phase:'lobby',rounds:8,talk:0,round:0,fish:FSTART,sh:0,boost:0,hist:[FSTART],ps:[],res:null,rules:{},closedNext:false};
+  const me=newP('你','human','local');me.local=true;G.ps.push(me,newP('貪心2','greedy'),newP('貪心3','greedy'),newP('佛系4','calm'));
+  setInterval(tick,250);
+  const m3=()=>{if(!use3D&&window.Sea3D){use3D=window.Sea3D.mount($('#sea'));if(use3D)sendAll()}};window.addEventListener('sea3d-ready',m3);sendAll();m3();
+}
+function localAct(t,k){
+  const L=G.ps.find(q=>q.local);if(!L)return;
+  if(t==='pick'){if(G.phase!=='pick'||L.pick||L.sick||!okPick(k))return;L.pick=k;if(G.ps.every(q=>q.pick))resolve();else sendAll()}
+  else{if(G.phase!=='meet'||G.meet.done||L.vote||!['agree','oppose'].includes(k))return;L.vote=k;if(G.ps.every(q=>q.vote))closeMeet();else sendAll()}
 }
 function host(){
   if(typeof Peer==='undefined')return fail('連線元件載入失敗，請確認網路。');
@@ -261,7 +288,7 @@ function pub(){
   }
   return{phase:G.phase,round:G.round,rounds:G.rounds,fish:G.fish,sh:G.sh,ev:G.ev,spawn:G.spawn,ill:Math.round(illChance()*100),hist:G.hist,res:G.res,code:G.code,info,
     nomore:nomore(),fineP:Math.round(fineP()*100),meet:G.meet||null,talkLeft:G.phase==='talk'?Math.max(0,Math.ceil((G.talkEnd-Date.now())/1000)):0,
-    players:G.ps.map(q=>({name:q.name,type:q.type,picked:!!q.pick,voted:!!q.vote,sick:q.sick,on:q.type!=='human'||!!(q.conn&&q.conn.open)})),
+    players:G.ps.map(q=>({name:q.name,type:q.type,local:!!q.local,picked:!!q.pick,voted:!!q.vote,sick:q.sick,on:q.local||q.type!=='human'||!!(q.conn&&q.conn.open)})),
     end:G.phase==='end'?{lose:G.fish===0,rank:[...G.ps].sort((a,b)=>b.money-a.money).map(q=>({name:q.name,type:q.type,money:q.money,more:q.more,yes:q.yes,byc:q.byc,st:q.st}))}:null};
 }
 function sendAll(){
@@ -273,11 +300,24 @@ function hostView(p){
   head(p);
   soundFor(p);
   const st=q=>p.phase==='meet'?(q.voted?'已投票':'思考中…'):q.sick&&p.phase==='pick'?'病倒中':!q.on?'離線':p.phase==='pick'?(q.picked?'已決定':'思考中…'):TYPES[q.type];
-  const ppl=`<div class="ppl">${p.players.map((q,i)=>`<div class="pp ${(p.phase==='pick'&&q.picked)||(p.phase==='meet'&&q.voted)?'done':''} ${q.on?'':'off'}"><span><b>${esc(q.name)}</b><br><small class="mut">${st(q)}</small></span>${p.phase==='lobby'?`<button data-rm="${i}" aria-label="移除 ${esc(q.name)}">×</button>`:''}</div>`).join('')}</div>`;
-  if(p.phase==='lobby'){
+  const ppl=`<div class="ppl">${p.players.map((q,i)=>`<div class="pp ${(p.phase==='pick'&&q.picked)||(p.phase==='meet'&&q.voted)?'done':''} ${q.on?'':'off'}"><span><b>${esc(q.name)}</b><br><small class="mut">${st(q)}</small></span>${p.phase==='lobby'&&!q.local?`<button data-rm="${i}" aria-label="移除 ${esc(q.name)}">×</button>`:''}</div>`).join('')}</div>`;
+  const L=G.local?G.ps.find(q=>q.local):null;
+  const priv=L?`<div class="priv"><span>你的錢 <b>${money(L.money)}</b></span><span>個人壓力 ${pm(L.st)}</span>${L.last?`<span class="mut">上回合：${esc(L.last)}</span>`:''}</div>`:'';
+  const bindOpts=t=>app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>localAct(t,b.dataset.k));
+  if(p.phase==='lobby'&&G.local){
+    app.innerHTML=`<div class="card"><h2>單人模式</h2><p>你一個人對上電腦漁民，所有畫面都在這台電腦上，不需要網路，適合上台一邊玩一邊講解。</p><p id="sndst" class="mut" style="font-size:14px"></p><button class="btn sm ghost" id="tst">試播警報聲</button>
+    <h3>漁民（${p.players.length}）</h3>${ppl}
+    <div class="acts"><button class="btn sm ghost" id="ag">+ 電腦貪心型</button><button class="btn sm ghost" id="ac">+ 電腦佛系型</button><label style="display:flex;gap:8px;align-items:center">回合數<select id="rd" style="width:90px">${[6,8,10,12].map(v=>`<option ${v==p.rounds?'selected':''}>${v}</option>`).join('')}</select></label></div>
+    <div class="acts"><button class="btn" id="go" ${p.players.length<2?'disabled':''}>開始遊戲</button></div>${RULES}</div>`;
+    $('#ag').onclick=()=>{if(G.ps.length<MAXP){G.ps.push(newP('貪心'+(G.ps.length+1),'greedy'));sendAll()}};
+    $('#ac').onclick=()=>{if(G.ps.length<MAXP){G.ps.push(newP('佛系'+(G.ps.length+1),'calm'));sendAll()}};
+    $('#rd').onchange=e=>{G.rounds=+e.target.value;sendAll()};
+    app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{G.ps.splice(+b.dataset.rm,1);sendAll()});
+    $('#go').onclick=start;sndStatus();$('#tst').onclick=()=>{try{AC&&AC.resume()}catch(e){}alarmSnd()};
+  }else if(p.phase==='lobby'){
     const url=location.origin+location.pathname+'?room='+p.code;
     app.innerHTML=`<div class="card"><h2>掃碼或點連結加入</h2><div class="share"><div id="qr"></div><div><p class="mut" style="margin:0">房號</p><div class="code">${p.code}</div><p class="link">${esc(url)}</p><button class="btn sm ghost" id="cp">複製連結</button></div></div>
-    <p class="note">房主請不要關掉或重新整理這一頁，否則房間會消失。</p>
+    <p class="note">房主請不要關掉或重新整理這一頁，否則房間會消失。</p><p id="sndst" class="mut" style="font-size:14px"></p><button class="btn sm ghost" id="tst">試播警報聲</button>
     <h3>已加入的漁民（${p.players.length}）</h3>${p.players.length?ppl:'<p class="mut">還沒有人加入。</p>'}
     <div class="acts"><button class="btn sm ghost" id="ag">+ 電腦貪心型</button><button class="btn sm ghost" id="ac">+ 電腦佛系型</button></div>
     <div class="acts"><label style="display:flex;gap:8px;align-items:center">回合數<select id="rd" style="width:90px">${[8,10,12].map(v=>`<option ${v==p.rounds?'selected':''}>${v}</option>`).join('')}</select></label><label style="display:flex;gap:8px;align-items:center">討論時間<select id="tk" style="width:110px">${[[0,'不討論'],[30,'30 秒'],[60,'60 秒'],[90,'90 秒']].map(([v,t])=>`<option value="${v}" ${v==G.talk?'selected':''}>${t}</option>`).join('')}</select></label></div>
@@ -289,31 +329,33 @@ function hostView(p){
     $('#rd').onchange=e=>{G.rounds=+e.target.value;sendAll()};
     $('#tk').onchange=e=>{G.talk=+e.target.value};
     app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const q=G.ps.splice(+b.dataset.rm,1)[0];if(q&&q.conn){try{q.conn.send({t:'full',msg:'你被房主移出房間了。'})}catch(e){}}sendAll()});
-    $('#go').onclick=start;
+    $('#go').onclick=start;sndStatus();$('#tst').onclick=()=>{try{AC&&AC.resume()}catch(e){}alarmSnd()};
   }else if(p.phase==='talk'){
     app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合・討論時間</p>${evHTML(p)}<h3>大家先聊聊，等一下再秘密決定</h3><div class="cd" id="cd">${p.talkLeft}</div><p class="mut">可以互相承諾「這回合我休漁」，但選擇是秘密的。</p><div class="acts"><button class="btn sm ghost" id="sk">提早結束討論</button></div></div>`;
     $('#sk').onclick=()=>{G.talkEnd=0;tick()};
   }else if(p.phase==='pick'){
     const rest0=p.ev==='forced'||p.ev==='closed',waiting=G.ps.filter(q=>!q.pick).length;
-    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合</p>${evHTML(p)}
+    let mine='';if(L&&!rest0){mine=L.sick?'<div class="note bad">你病倒了，這回合在家休息。</div>':L.pick?`<div class="note ok">你選了：${p.ev==='war'?(L.pick==='yes'?'投「是」':'投「否」'):CH[L.pick]}</div>`:`<h3>${p.ev==='war'?'要趁機非法捕撈嗎？':'你要怎麼撈？'}</h3><div class="opts">${optsFor(p).map(([k,t,d])=>`<button class="opt ${k}" data-k="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`}
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合</p>${evHTML(p)}${priv}${mine}
     ${rest0?'':`<h3>${p.ev==='war'?'匿名投票中':'大家正在決定'}（${G.ps.length-waiting}/${G.ps.length}）</h3>${ppl}`}
-    <div class="acts">${rest0?'<button class="btn" id="rs">看結果</button>':'<button class="btn sm ghost" id="sk">跳過還沒決定的人</button>'}</div>
-    ${rest0?'':`<p class="mut" style="font-size:14px">有人斷線或卡住時，可以按「跳過」：沒決定的人會自動選「${p.ev==='war'?'投否':'正常撈'}」。</p>`}</div>`;
-    if($('#rs'))$('#rs').onclick=resolve;
+    <div class="acts">${rest0?'<button class="btn" id="rs">看結果</button>':G.local?'':'<button class="btn sm ghost" id="sk">跳過還沒決定的人</button>'}</div>
+    ${rest0||G.local?'':`<p class="mut" style="font-size:14px">有人斷線或卡住時，可以按「跳過」：沒決定的人會自動選「${p.ev==='war'?'投否':'正常撈'}」。</p>`}</div>`;
+    bindOpts('pick');if($('#rs'))$('#rs').onclick=resolve;
     if($('#sk'))$('#sk').onclick=()=>{G.ps.forEach(q=>{if(!q.pick)q.pick=G.ev==='war'?'no':'norm'});resolve()};
   }else if(p.phase==='result'){
     const end=p.res.lose||G.round>=G.rounds,meet=!end&&G.round%MEET_EVERY===0;
-    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合結果</p>${resHTML(p)}<div class="acts"><button class="btn" id="nx">${end?'看最終結算':meet?'召開漁會會議':'下一回合'}</button></div></div>`;
+    app.innerHTML=`<div class="card"><p class="mut">第 ${p.round} 回合結果</p>${priv}${resHTML(p)}<div class="acts"><button class="btn" id="nx">${end?'看最終結算':meet?'召開漁會會議':'下一回合'}</button></div></div>`;
     $('#nx').onclick=()=>{if(end){G.phase='end';sendAll()}else if(meet)openMeet();else{G.round++;round()}};
   }else if(p.phase==='meet'){
     const done=p.meet.done;
-    app.innerHTML=`<div class="card">${meetHTML(p)}${done?'':`<h3>投票中（${G.ps.filter(q=>q.vote).length}/${G.ps.length}）</h3>${ppl}`}
+    const myv=L&&!done?(L.vote?'<div class="note ok">你已經投票了（匿名）。</div>':'<div class="opts"><button class="opt agree" data-k="agree"><b>贊成</b><span>通過這條規則</span></button><button class="opt oppose" data-k="oppose"><b>反對</b><span>不要這條規則</span></button></div>'):'';
+    app.innerHTML=`<div class="card">${meetHTML(p)}${myv}${done?'':`<h3>投票中（${G.ps.filter(q=>q.vote).length}/${G.ps.length}）</h3>${ppl}`}
     <div class="acts">${done?'<button class="btn" id="nx">下一回合</button>':'<button class="btn sm ghost" id="sk">跳過還沒投票的人（算反對）</button>'}</div></div>`;
-    if($('#nx'))$('#nx').onclick=()=>{G.meet=null;G.round++;round()};
+    bindOpts('vote');if($('#nx'))$('#nx').onclick=()=>{G.meet=null;G.round++;round()};
     if($('#sk'))$('#sk').onclick=()=>{G.ps.forEach(q=>{if(!q.vote)q.vote='oppose'});closeMeet()};
   }else{
     app.innerHTML=`<div class="card">${endHTML(p)}<div class="acts"><button class="btn" id="again">回大廳再玩一局</button></div></div>`;
-    $('#again').onclick=()=>{Object.assign(G,{phase:'lobby',fish:FSTART,sh:0,boost:0,hist:[FSTART],res:null,round:0,rules:{},closedNext:false,meet:null});G.ps=G.ps.filter(q=>q.type!=='human'||(q.conn&&q.conn.open));sendAll()};
+    $('#again').onclick=()=>{Object.assign(G,{phase:'lobby',fish:FSTART,sh:0,boost:0,hist:[FSTART],res:null,round:0,rules:{},closedNext:false,meet:null});G.ps=G.ps.filter(q=>q.local||q.type!=='human'||(q.conn&&q.conn.open));sendAll()};
   }
 }
 function start(){
